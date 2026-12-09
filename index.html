@@ -1,40 +1,126 @@
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Supabase — записи</title>
 
-<script>
-  const supabaseClient = window.supabase.createClient(
-    'https://wyizxwbffjennjmwjfcp.supabase.co',
-    'sb_publishable_5GpKvn002gDJoy2LjkCa2w_MLS25LsJ'
-  );
+  <style>
+    body { font-family: Arial, sans-serif; margin: 24px; }
+    input, button { padding: 8px; margin: 4px 0; }
+    table { border-collapse: collapse; margin-top: 16px; width: 100%; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    th { background: #f2f2f2; }
+  </style>
+</head>
+<body>
+  <h1>Записи Supabase</h1>
 
-  // Получить записи
-  async function loadRows() {
-    const { data, error } = await supabaseClient
-      .from('your_table')
-      .select('*')
-      .limit(100);
+  <form id="add-form">
+    <input id="name-input" type="text" placeholder="Введите name" required>
+    <button type="submit">Добавить запись</button>
+  </form>
 
-    if (error) {
-      console.error('Ошибка чтения:', error.message);
-      return;
+  <p id="status">Загрузка...</p>
+  <div id="rows-container"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const supabaseClient = window.supabase.createClient(
+      'https://wyizxwbffjennjmwjfcp.supabase.co',
+      'sb_publishable_5GpKvn002gDJoy2LjkCa2w_MLS25LsJ'
+    );
+
+    const TABLE_NAME = 'aalllliisssaaa';
+    const statusElement = document.getElementById('status');
+    const rowsContainer = document.getElementById('rows-container');
+
+    async function loadRows() {
+      statusElement.textContent = 'Загрузка...';
+
+      const { data, error } = await supabaseClient
+        .from(TABLE_NAME)
+        .select('*')
+        .limit(100);
+
+      if (error) {
+        console.error('Ошибка чтения:', error);
+        statusElement.textContent = 'Ошибка чтения: ' + error.message;
+        return;
+      }
+
+      if (!data || data.length === 0) {
+        rowsContainer.replaceChildren();
+        statusElement.textContent = 'Записей пока нет.';
+        return;
+      }
+
+      const columns = Object.keys(data[0]);
+      const table = document.createElement('table');
+      const thead = document.createElement('thead');
+      const headerRow = document.createElement('tr');
+
+      columns.forEach(function (column) {
+        const th = document.createElement('th');
+        th.textContent = column;
+        headerRow.appendChild(th);
+      });
+
+      thead.appendChild(headerRow);
+      table.appendChild(thead);
+
+      const tbody = document.createElement('tbody');
+
+      data.forEach(function (row) {
+        const tr = document.createElement('tr');
+
+        columns.forEach(function (column) {
+          const td = document.createElement('td');
+          const value = row[column];
+          td.textContent =
+            value == null
+              ? ''
+              : typeof value === 'object'
+                ? JSON.stringify(value)
+                : String(value);
+          tr.appendChild(td);
+        });
+
+        tbody.appendChild(tr);
+      });
+
+      table.appendChild(tbody);
+      rowsContainer.replaceChildren(table);
+      statusElement.textContent = 'Загружено записей: ' + data.length;
     }
 
-    console.log('Записи:', data);
-  }
+    document.getElementById('add-form').addEventListener('submit', async function (event) {
+      event.preventDefault();
 
-  // Добавить запись — в таблице должна быть колонка name
-  async function addRow() {
-    const { data, error } = await supabaseClient
-      .from('your_table')
-      .insert([{ name: 'Пример' }])
-      .select();
+      const input = document.getElementById('name-input');
+      const name = input.value.trim();
 
-    if (error) {
-      console.error('Ошибка добавления:', error.message);
-      return;
-    }
+      if (!name) {
+        statusElement.textContent = 'Введите значение name.';
+        return;
+      }
 
-    console.log('Добавлено:', data);
-  }
+      const { error } = await supabaseClient
+        .from(TABLE_NAME)
+        .insert([{ name: name }]);
 
-  loadRows();
-</script>
+      if (error) {
+        console.error('Ошибка добавления:', error);
+        statusElement.textContent = 'Ошибка добавления: ' + error.message;
+        return;
+      }
+
+      input.value = '';
+      statusElement.textContent = 'Запись добавлена.';
+      await loadRows();
+    });
+
+    loadRows();
+  </script>
+</body>
+</html>
