@@ -1,1 +1,40 @@
-Привет
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+  const supabaseClient = window.supabase.createClient(
+    'https://wyizxwbffjennjmwjfcp.supabase.co',
+    'sb_publishable_5GpKvn002gDJoy2LjkCa2w_MLS25LsJ'
+  );
+
+  // Получить записи
+  async function loadRows() {
+    const { data, error } = await supabaseClient
+      .from('your_table')
+      .select('*')
+      .limit(100);
+
+    if (error) {
+      console.error('Ошибка чтения:', error.message);
+      return;
+    }
+
+    console.log('Записи:', data);
+  }
+
+  // Добавить запись — в таблице должна быть колонка name
+  async function addRow() {
+    const { data, error } = await supabaseClient
+      .from('your_table')
+      .insert([{ name: 'Пример' }])
+      .select();
+
+    if (error) {
+      console.error('Ошибка добавления:', error.message);
+      return;
+    }
+
+    console.log('Добавлено:', data);
+  }
+
+  loadRows();
+</script>
